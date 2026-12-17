@@ -4,6 +4,9 @@ Configs for tools that are no longer in use.
 They are kept here just for reference and are not installed by `setup.sh`.
 
 - `iterm2/`: iTerm2 config and color schemes
+- `skills/`: Agent Skills moved out of `.apm/skills/`
+    - `explainer-html/`: replaced by `explainer-slide-html` (slide format)
+    - `jira-estimate-epic/`: moved to the rtb repository as `rtb-estimate-epic`
 - `vscode/`: VS Code profile
 - `wezterm/`: WezTerm config
 
