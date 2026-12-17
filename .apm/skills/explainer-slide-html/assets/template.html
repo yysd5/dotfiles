@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- テーマなどの保存キー。資料ごとに一意な値にし、更新しても変えない（例: explainer-slide-html:<topic>） -->
+<meta name="doc-id" content="explainer-slide-html:TOPIC">
+<title>TITLE</title>
+<style>
+:root{
+  --bg:#eef0f3; --side:#f6f7f9; --slide:#ffffff; --fg:#1f2328; --mute:#59636e; --line:#d1d9e0;
+  --accent:#0969da; --accent-soft:#ddf4ff; --ok:#1a7f37; --ok-soft:#dafbe1;
+  --warn:#9a6700; --warn-soft:#fff8c5; --bad:#cf222e; --bad-soft:#ffebe9;
+  --guess:#8250df; --guess-soft:#fbefff; --code:#f6f8fa;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#010409; --side:#0d1117; --slide:#161b22; --fg:#e6edf3; --mute:#9198a1; --line:#30363d;
+    --accent:#4493f8; --accent-soft:#121d2f; --ok:#3fb950; --ok-soft:#12261e;
+    --warn:#d29922; --warn-soft:#272115; --bad:#f85149; --bad-soft:#2d1214;
+    --guess:#ab7df8; --guess-soft:#211a33; --code:#0d1117;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#010409; --side:#0d1117; --slide:#161b22; --fg:#e6edf3; --mute:#9198a1; --line:#30363d;
+  --accent:#4493f8; --accent-soft:#121d2f; --ok:#3fb950; --ok-soft:#12261e;
+  --warn:#d29922; --warn-soft:#272115; --bad:#f85149; --bad-soft:#2d1214;
+  --guess:#ab7df8; --guess-soft:#211a33; --code:#0d1117;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);display:flex;overflow:hidden}
+a{color:var(--accent)}
+
+/* サイドバー: スライド一覧 */
+.side{width:280px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.side-head{padding:14px 14px 8px;display:flex;gap:8px;align-items:center}
+.side-head b{flex:1;font-size:14px;line-height:1.4}
+.btn{border:1px solid var(--line);background:var(--slide);color:var(--fg);border-radius:6px;padding:3px 9px;
+  font:12px var(--sans);cursor:pointer}
+.list{list-style:none;margin:0;padding:4px 8px 16px;overflow-y:auto;flex:1;counter-reset:n}
+.list li{counter-increment:n}
+.list a{display:flex;gap:8px;padding:7px 8px;border-radius:6px;color:var(--fg);text-decoration:none;
+  font-size:13px;line-height:1.45}
+.list a::before{content:counter(n);flex:none;width:1.6em;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.list a:hover{background:var(--bg)}
+.list a.cur{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.list a.cur::before{color:var(--accent)}
+.list .t{flex:1}
+.upd{flex:none;align-self:center;font-size:10.5px;font-weight:600;line-height:1.5;padding:0 6px;border-radius:9px;
+  color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn)}
+.side-upd{padding:0 14px 8px;font-size:12px}
+.side-upd a{color:var(--warn);cursor:pointer}
+.side-foot{padding:8px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}
+
+/* ステージ: 1280x720 のスライドを縮尺して縦に並べる */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.stage{flex:1;position:relative;overflow-y:auto;overflow-x:hidden;background:var(--bg);padding:16px 0}
+.frame{position:relative;margin:0 auto 20px}
+.slide{position:absolute;left:0;top:0;width:1280px;height:720px;background:var(--slide);
+  border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 24px rgba(0,0,0,.12);
+  padding:64px 80px 56px;display:flex;flex-direction:column;transform-origin:top left}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid var(--line);
+  background:var(--side);font-size:13px;color:var(--mute)}
+.bar .sp{flex:1}
+
+/* スライドの中身 */
+.kicker{font-size:20px;color:var(--accent);font-weight:600;margin-bottom:10px}
+.kicker .upd{font-size:14px;margin-left:10px;vertical-align:2px}
+.msg{font-size:40px;line-height:1.35;font-weight:700;margin:0 0 32px;letter-spacing:.01em}
+.body{flex:1;font-size:24px;line-height:1.6;min-height:0}
+.body p{margin:0 0 16px}
+.body ul,.body ol{margin:0;padding-left:1.3em}
+.body li{margin:0 0 12px}
+.src{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+.src a{margin-right:14px}
+code{font-family:var(--mono);font-size:.88em;background:var(--code);padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+.tag{display:inline-block;font-size:15px;line-height:1.5;padding:0 8px;border-radius:5px;border:1px solid;vertical-align:4px;font-weight:600}
+.tag.fact{color:var(--ok);border-color:var(--ok);background:var(--ok-soft)}
+.tag.untested{color:var(--warn);border-color:var(--warn);background:var(--warn-soft)}
+.tag.guess{color:var(--guess);border-color:var(--guess);background:var(--guess-soft)}
+table{border-collapse:collapse;width:100%;font-size:22px}
+th,td{border-bottom:1px solid var(--line);padding:10px 14px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:18px}
+.big2{display:grid;grid-template-columns:1fr auto 1fr;gap:28px;align-items:center}
+.card{border:2px solid var(--line);border-radius:12px;padding:24px 28px}
+.card h4{margin:0 0 10px;font-size:20px;color:var(--mute);font-weight:600}
+.card .v{font-size:40px;font-weight:700;font-family:var(--mono)}
+.card p{font-size:20px;margin:8px 0 0}
+.card.a{border-color:var(--accent);background:var(--accent-soft)}
+.arrow-big{font-size:48px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.q{border:2px solid var(--line);border-radius:12px;padding:20px 24px}
+.q h4{margin:0 0 8px;font-size:24px}
+.q .to{font-size:16px;color:var(--mute);margin-bottom:8px}
+.q p{font-size:20px;margin:0}
+.q.key{border-color:var(--accent)}
+.warn{border-left:6px solid var(--bad);background:var(--bad-soft);padding:14px 20px;border-radius:6px}
+.cap{font:16px var(--mono);color:var(--mute);margin:0 0 6px}
+pre{font:20px/1.6 var(--mono);background:var(--code);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px;overflow:hidden}
+pre .hl{background:var(--warn-soft);display:inline-block;width:100%}
+.title-slide{justify-content:center}
+.title-slide .msg{font-size:56px}
+.title-slide .sub{font-size:24px;color:var(--mute)}
+.toc{columns:2;column-gap:56px;font-size:22px;line-height:1.5;padding-left:1.6em}
+.toc li{margin:0 0 8px;break-inside:avoid}
+.toc a{color:var(--fg);text-decoration:none}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+
+/* 文字の多いスライド用: 余白と見出しを詰める */
+.slide.dense{padding:36px 56px 28px}
+.slide.dense .kicker{font-size:16px;margin-bottom:4px}
+.slide.dense .msg{font-size:30px;margin-bottom:10px}
+
+/* 図（SVG） */
+svg text{fill:var(--fg);font-family:var(--sans)}
+svg .m{fill:var(--mute)}
+svg .mono{font-family:var(--mono)}
+svg .bx{fill:var(--slide);stroke:var(--line);stroke-width:2}
+svg .bx.a{fill:var(--accent-soft);stroke:var(--accent)}
+svg .bx.b{fill:var(--ok-soft);stroke:var(--ok)}
+svg .bx.c{fill:var(--warn-soft);stroke:var(--warn);stroke-dasharray:7 5}
+svg .bx.n{fill:var(--bad-soft);stroke:var(--bad)}
+svg .ed{stroke:var(--mute);stroke-width:2;fill:none}
+svg .ed.d{stroke-dasharray:7 5}
+svg .ar{fill:var(--mute)}
+
+@media (max-width: 860px){
+  body{flex-direction:column}
+  .side{width:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .side:not(.open) .list,.side:not(.open) .side-upd,.side-foot{display:none}
+}
+@media print{
+  body{display:block;overflow:visible;background:#fff}
+  .side,.bar{display:none}
+  .stage{overflow:visible;padding:0}
+  .frame{width:auto !important;height:auto !important;margin:0}
+  .slide{display:flex !important;position:relative;left:auto;top:auto;transform:none !important;
+    page-break-after:always;margin:0 auto;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<nav class="side" id="side" aria-label="スライド一覧">
+  <div class="side-head">
+    <button class="btn" id="tog" title="一覧を開閉">☰</button>
+    <b>TITLE</b>
+    <button class="btn" id="theme">自動</button>
+  </div>
+  <div class="side-upd" id="side-upd" hidden></div>
+  <ol class="list" id="list"></ol>
+  <div class="side-foot">スクロール / ← → / Space で移動・F で全画面<br>REPO BRANCH @ HASH・最終更新 YYYY-MM-DD HH:MM</div>
+</nav>
+
+<div class="main">
+<div class="stage" id="stage">
+
+<!--
+  スライドは <section class="slide" data-title="一覧に出す短い名前"> を並べるだけ。
+  1スライド1メッセージ。.msg にそのスライドの結論を1文で書く。
+  中身が変わったスライドには data-updated="YYYY-MM-DD HH:MM" を付ける（初版では付けない）。
+  以下は部品の見本。使わないものは消して、自分のスライドに置き換える。
+-->
+
+<section class="slide title-slide" data-title="表紙">
+  <div class="kicker">TOPIC の種類（例: 仕様の解説、見積もり前の前提整理）</div>
+  <h1 class="msg">資料全体の結論や問いを<br>1〜2行で書く</h1>
+  <div class="sub">対象・きっかけ / 最終更新 YYYY-MM-DD HH:MM</div>
+</section>
+
+<section class="slide" data-title="目次">
+  <div class="kicker">目次</div>
+  <h2 class="msg">この資料の流れ</h2>
+  <div class="body"><ol class="toc" id="toc"></ol></div>
+</section>
+
+<section class="slide" data-title="流れの図の見本">
+  <div class="kicker">今の仕組み</div>
+  <h2 class="msg">リクエストは A で検証し、B で変換して C に渡す</h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 200" width="1120" role="img" aria-label="リクエストを A で検証し、B で変換して C に渡す流れ">
+      <defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="ar" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect class="bx" x="0" y="40" width="220" height="96" rx="10"/>
+      <text x="110" y="80" text-anchor="middle" font-size="22">リクエスト</text>
+      <text class="m" x="110" y="112" text-anchor="middle" font-size="18">入力の形式</text>
+      <rect class="bx" x="300" y="40" width="220" height="96" rx="10"/>
+      <text x="410" y="80" text-anchor="middle" font-size="22">A</text>
+      <text class="m" x="410" y="112" text-anchor="middle" font-size="18">何をするか</text>
+      <rect class="bx a" x="600" y="40" width="220" height="96" rx="10"/>
+      <text x="710" y="80" text-anchor="middle" font-size="22">B（今回の対象）</text>
+      <text class="m" x="710" y="112" text-anchor="middle" font-size="18">何をするか</text>
+      <rect class="bx" x="900" y="40" width="220" height="96" rx="10"/>
+      <text x="1010" y="80" text-anchor="middle" font-size="22">C</text>
+      <text class="m" x="1010" y="112" text-anchor="middle" font-size="18">出力</text>
+      <path class="ed" d="M220,88 H296" marker-end="url(#ah1)"/>
+      <path class="ed" d="M520,88 H596" marker-end="url(#ah1)"/>
+      <path class="ed" d="M820,88 H896" marker-end="url(#ah1)"/>
+      <text class="m" x="560" y="180" text-anchor="middle" font-size="17">青い箱 = 今回の対象（色は意味があるときだけ使う）</text>
+    </svg>
+    <ul style="font-size:21px">
+      <li>図の読み方を1〜2文で添える。入口は <code>Foo.handle()</code>（src/main/java/Foo.java:42）</li>
+      <li>推測で描いた部分は黄色の点線の箱にし、<span class="tag guess">推測</span> を付ける</li>
+    </ul>
+  </div>
+  <div class="src">出典: <a href="https://example.com/repo/src/HASH/src/main/java/Foo.java#L42-L60">Foo.java:42-60</a><a href="https://example.com/chat/thread#reply">チャットの該当する返信（日時・発言者）</a></div>
+</section>
+
+<section class="slide" data-title="変化の見本（カード）">
+  <div class="kicker">何が変わるか</div>
+  <h2 class="msg">値の形式が X から Y に変わる</h2>
+  <div class="body">
+    <div class="big2">
+      <div class="card"><h4>今</h4><div class="v">"b"</div><p>今の形式の説明</p></div>
+      <div class="arrow-big">→</div>
+      <div class="card a"><h4>変更後</h4><div class="v">8</div><p>変更後の形式の説明</p></div>
+    </div>
+    <p style="margin-top:24px;font-size:21px">確かめた事実にはラベルを付ける <span class="tag fact">確認済み</span>（確認日と、どこを見たかを出典に書く）。</p>
+  </div>
+  <div class="src">出典: <a href="https://example.com/doc">仕様書の該当箇所</a></div>
+</section>
+
+<section class="slide" data-title="表の見本" data-updated="YYYY-MM-DD HH:MM">
+  <div class="kicker">影響範囲</div>
+  <h2 class="msg">影響は3か所。どれも値の意味が変わることが原因</h2>
+  <div class="body">
+    <table style="font-size:19px">
+      <tr><th style="width:320px">場所</th><th style="width:220px">使っている値</th><th>起きること</th></tr>
+      <tr><td><code>FooSelector</code></td><td>id</td><td>保存済みの設定が別のものを指す</td></tr>
+      <tr><td>ログ（○○TSV の 26 列目）</td><td>コード値</td><td>出力の形式が変わる。集計側に影響 <span class="tag untested">未検証</span></td></tr>
+      <tr><td>外部の変換処理</td><td>ファイルの 12 列目</td><td>列の並びが変わると読めない <span class="tag guess">推測</span></td></tr>
+    </table>
+    <p style="font-size:18px;margin-top:12px;color:var(--mute)">このスライドには見本として data-updated が付いているので、一覧に「更新」が出る。</p>
+  </div>
+  <div class="src">出典: <a href="https://example.com/repo/src/HASH/FooSelector.java#L33-L40">FooSelector.java:33-40</a></div>
+</section>
+
+<section class="slide" data-title="コード片の見本">
+  <div class="kicker">変更の中身</div>
+  <h2 class="msg">結果を1回だけ計算し、2回目からは使い回す</h2>
+  <div class="body">
+    <div class="cap">src/main/java/Foo.java:55-60（BRANCH @ HASH）</div>
+    <pre>55: int[] idx = cache.get(key);
+<span class="hl">56: if (idx == null) {               // 初回だけ計算する</span>
+57:     idx = convert(input, key);
+58:     cache.put(key, idx);
+59: }
+60: return score(idx);</pre>
+    <ul style="font-size:21px">
+      <li>コード片は10行以内。注目する行を <code>.hl</code> で強調し、短いコメントを添える</li>
+      <li>本文にもファイル名と行番号を書く（例: Foo.java:56）。出典欄のリンクだけで済ませない</li>
+    </ul>
+  </div>
+  <div class="src">出典: <a href="https://example.com/repo/src/HASH/src/main/java/Foo.java#L55-L60">Foo.java:55-60</a></div>
+</section>
+
+<section class="slide" data-title="確認事項の見本">
+  <div class="kicker">確認事項</div>
+  <h2 class="msg">前提が2つ分からないので、○○チームに確認したい</h2>
+  <div class="body">
+    <div class="grid2">
+      <div class="q key">
+        <h4>Q1. ○○フラグは今も使っているか</h4>
+        <div class="to">宛先: ○○チーム</div>
+        <p>経緯・関係する仕組み・今の状態・確認したいことを、このカードだけで通じるように短く書く。</p>
+      </div>
+      <div class="q">
+        <h4>Q2. ○○の更新頻度</h4>
+        <div class="to">宛先: △△さん</div>
+        <p>相手が Yes/No か短い答えで返せる形にする。</p>
+      </div>
+    </div>
+    <div class="warn" style="margin-top:24px;font-size:20px">仕様と実データのずれなど、判断に効くことはこの囲みで目立たせる。</div>
+  </div>
+  <div class="src">出典: <a href="https://example.com/ticket/123">チケット ABC-123</a></div>
+</section>
+
+<section class="slide" data-title="参照" id="refs">
+  <div class="kicker">参照</div>
+  <h2 class="msg" style="font-size:36px;margin-bottom:20px">情報元</h2>
+  <div class="body" style="font-size:17px;line-height:1.7">
+    <ul>
+      <li>チャット: <a href="https://example.com/chat/thread#reply">スレッド名（場所、日時、発言者）</a></li>
+      <li>ソースコード: REPO <code>BRANCH @ HASH</code>（各スライド下のリンク）</li>
+      <li>DB: <code>SELECT …</code>（実行日、接続先）</li>
+      <li>ライブラリ: 名前とバージョン。ソースが無ければ、どう確かめたか（例: <code>javap -c</code>）</li>
+    </ul>
+    <p style="margin-top:12px;color:var(--mute)">ラベル: <span class="tag fact">確認済み</span> 実データや実行で確かめた <span class="tag untested">未検証</span> ソースコードを読んだだけ <span class="tag guess">推測</span> 根拠が間接的</p>
+  </div>
+</section>
+
+</div>
+<div class="bar">
+  <button class="btn" id="prev">← 前へ</button>
+  <button class="btn" id="next">次へ →</button>
+  <span id="cnt"></span>
+  <span class="sp"></span>
+  <button class="btn" id="fs">全画面</button>
+</div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var root = document.documentElement;
+  var KEY = (document.querySelector('meta[name="doc-id"]') || {}).content || location.pathname;
+  function load(k, d){ try { var v = localStorage.getItem(KEY + ':' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } }
+  function save(k, v){ try { localStorage.setItem(KEY + ':' + k, JSON.stringify(v)); } catch(e){} }
+
+  /* テーマ: 自動 → ライト → ダーク */
+  var TH = ['auto','light','dark'], LB = {auto:'自動', light:'ライト', dark:'ダーク'};
+  var tb = document.getElementById('theme'), th = load('theme','auto');
+  function applyTheme(t){ if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); tb.textContent = LB[t]; }
+  if (TH.indexOf(th) < 0) th = 'auto'; applyTheme(th);
+  tb.onclick = function(){ th = TH[(TH.indexOf(th)+1) % 3]; applyTheme(th); save('theme', th); };
+
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+
+  /* 更新バッジ: data-updated が一番新しいスライドにだけ出す（古い更新のバッジは自動で消える） */
+  var latest = '';
+  slides.forEach(function(s){ var u = s.getAttribute('data-updated') || ''; if (u > latest) latest = u; });
+  function isLatest(s){ return latest && s.getAttribute('data-updated') === latest; }
+  function shortTime(u){ var m = u.match(/^\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/); return m ? (+m[1]) + '/' + (+m[2]) + ' ' + m[3] : u; }
+  function badge(text){ var b = document.createElement('span'); b.className = 'upd'; b.textContent = text; return b; }
+
+  /* スライド一覧 */
+  var list = document.getElementById('list'), links = [];
+  slides.forEach(function(s, i){
+    var li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span');
+    a.href = '#s' + (i+1); t.className = 't'; t.textContent = s.getAttribute('data-title'); a.appendChild(t);
+    if (isLatest(s)){
+      a.appendChild(badge('更新'));
+      var k = s.querySelector('.kicker'); if (k) k.appendChild(badge('更新 ' + shortTime(latest)));
+    }
+    a.onclick = function(e){ e.preventDefault(); go(i); document.getElementById('side').classList.remove('open'); };
+    li.appendChild(a); list.appendChild(li); links.push(a);
+  });
+  if (latest){
+    var ups = slides.filter(isLatest), su = document.getElementById('side-upd'), ua = document.createElement('a');
+    ua.textContent = '最新の更新 ' + shortTime(latest) + '・' + ups.length + '枚';
+    ua.onclick = function(){ go(slides.indexOf(ups[0])); };
+    su.appendChild(ua); su.hidden = false;
+  }
+
+  /* 目次スライド: 表紙と目次自身を除いて並べる */
+  var toc = document.getElementById('toc');
+  if (toc) slides.forEach(function(s, i){
+    if (i < 2) return;
+    var li = document.createElement('li'), a = document.createElement('a');
+    li.value = i + 1; a.href = '#s' + (i+1); a.textContent = s.getAttribute('data-title');
+    a.onclick = function(e){ e.preventDefault(); go(i); };
+    li.appendChild(a); toc.appendChild(li);
+  });
+
+  /* スライドを枠で包み、縦に並べる（連続スクロール） */
+  var stage = document.getElementById('stage');
+  var frames = slides.map(function(s){
+    var f = document.createElement('div'); f.className = 'frame';
+    s.parentNode.insertBefore(f, s); f.appendChild(s); return f;
+  });
+  var cur = -1;
+  function fit(){
+    var w = stage.clientWidth - 32, h = stage.clientHeight - 36;
+    var k = Math.min(w / 1280, h / 720);
+    frames.forEach(function(f, i){
+      f.style.width = (1280 * k) + 'px'; f.style.height = (720 * k) + 'px';
+      slides[i].style.transform = 'scale(' + k + ')';
+    });
+  }
+  function mark(i){
+    if (i === cur) return;
+    cur = i;
+    links.forEach(function(a, j){ a.classList.toggle('cur', j === cur); });
+    links[cur].scrollIntoView({block:'nearest'});
+    document.getElementById('cnt').textContent = (cur+1) + ' / ' + slides.length;
+    if (history.replaceState) history.replaceState(null, '', '#s' + (cur+1));
+  }
+  function go(i, instant){
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    var f = frames[i];
+    stage.scrollTo({top: f.offsetTop - (stage.clientHeight - f.offsetHeight) / 2,
+      behavior: instant ? 'auto' : 'smooth'});
+    mark(i);
+  }
+  /* 画面中央に一番近いスライドを「今のスライド」とする */
+  var ticking = false;
+  stage.addEventListener('scroll', function(){
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function(){
+      ticking = false;
+      var mid = stage.scrollTop + stage.clientHeight / 2, best = 0, bd = Infinity;
+      frames.forEach(function(f, i){
+        var d = Math.abs(f.offsetTop + f.offsetHeight / 2 - mid);
+        if (d < bd){ bd = d; best = i; }
+      });
+      mark(best);
+    });
+  });
+  document.getElementById('prev').onclick = function(){ go(cur-1); };
+  document.getElementById('next').onclick = function(){ go(cur+1); };
+  document.addEventListener('keydown', function(e){
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key) >= 0){ e.preventDefault(); go(cur+1); }
+    else if (['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key) >= 0){ e.preventDefault(); go(cur-1); }
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(slides.length-1);
+    else if (e.key === 'f' || e.key === 'F') toggleFs();
+  });
+  /* スライド内の data-go リンク（例: <a data-go="refs">参照</a>） */
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('a[data-go]'); if (!a) return;
+    e.preventDefault(); var t = document.getElementById(a.getAttribute('data-go')); if (t) go(slides.indexOf(t));
+  });
+  function toggleFs(){
+    try { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen(); } catch(e){}
+  }
+  document.getElementById('fs').onclick = toggleFs;
+  document.getElementById('tog').onclick = function(){ document.getElementById('side').classList.toggle('open'); };
+
+  function refit(){ var c = cur < 0 ? 0 : cur; fit(); go(c, true); }
+  window.addEventListener('resize', refit);
+  document.addEventListener('fullscreenchange', refit);
+  fit();
+  var m = location.hash.match(/^#s(\d+)$/);
+  go(m ? +m[1] - 1 : 0, true);
+})();
+</script>
+</body>
+</html>
