@@ -15,7 +15,7 @@ JUnit5を使用する。
 ### テスト作成方針
 
 テスト設計の考え方（何をテストするか、振る舞いの検証、
-テストの独立性、モック方針等）は `test-design` を参照。
+モック方針等）は `test-design` を参照。
 ここでは JUnit5 / Mockito での書き方のポイントを示す。
 
 - **ParameterizedTest**: 同じロジックを複数の入力で
@@ -48,5 +48,5 @@ mvn test -pl sut-mvn-module -Dtest=XXXTest#yyyTestMethod
 全単体テストを実行したい場合は以下で良い
 
 ```bash
-mvn clean install
+mvn test
 ```
