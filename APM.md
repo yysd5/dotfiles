@@ -83,6 +83,31 @@ apm install --root "$HOME" --target codex    # install_codex内
 apm --version
 ```
 
+## apmを更新する
+
+`setup.sh`はapmが入っていれば何もしないため、更新は手で行う。
+`apm self-update`は使わず、Homebrewで更新する。
+
+1. `git pull`し、今の版のapmでSkillを最新にする
+
+    ```bash
+    make claude gemini codex
+    ```
+
+2. apmを更新する
+
+    ```bash
+    brew upgrade microsoft/apm/apm
+    ```
+
+3. Skillを変える前に、もう一度1の`make`を実行する
+
+    `~/apm.lock.yaml`(配置の記録)が新しい形式に移る。
+
+0.23.1から1.0.0への更新で、この順番が要ることを確認した。
+古い記録のままSkillの変更を取り込むと、1.0.0は
+`no trustworthy local deployment baseline`というエラーで配置を拒否する。
+
 ## Skillを追加する
 
 1. `.apm/skills/<name>/SKILL.md` を作成する
@@ -244,3 +269,6 @@ symlinkにしている。Skillを追加・削除したら、このsymlinkも合�
 - `No changes -- install state already up to date` と表示されて何も
   デプロイされない場合は、`~/apm.lock.yaml`の内容が実態と食い違っている
   可能性がある。詳細は[Codex CLI](#codex-cli)の節を参照
+- `no trustworthy local deployment baseline` と表示されて失敗する場合は、
+  エラーに出たSkillのディレクトリを別の場所へ移してから再実行する。
+  apmの更新直後に起きる。防ぎ方は[apmを更新する](#apmを更新する)の節を参照
